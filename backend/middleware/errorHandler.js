@@ -69,7 +69,7 @@ const errorHandler = (error, _req, res, _next) => {
     }
   }
 
-  return res.status(status).json({ message, errors });
+  return res.status(status).json({ success: false, message, errors });
 };
 
 module.exports = errorHandler;

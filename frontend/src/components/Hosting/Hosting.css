@@ -1,0 +1,90 @@
+.hosting {
+  background-color: #ffffff;
+  padding: 0 var(--page-gutter, 40px) 80px;
+}
+
+.hosting_card {
+  position: relative;
+  width: 100%;
+  max-width: var(--page-max, 1200px);
+  min-height: 380px;
+  aspect-ratio: 2 / 1;
+  margin: 0 auto;
+  padding: 80px 64px;
+  overflow: hidden;
+  border-radius: 16px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.hosting_card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(0, 0, 0, 0.12) 55%,
+    transparent 100%
+  );
+}
+
+.hosting_card h2,
+.hosting_card button {
+  position: relative;
+  z-index: 1;
+}
+
+.hosting_card h2 {
+  max-width: 360px;
+  margin-bottom: 24px;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.hosting_card button {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #222222;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hosting_card button:hover {
+  background-color: #ff385c;
+  color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .hosting_card {
+    min-height: 320px;
+    padding: 40px 28px;
+  }
+
+  .hosting_card h2 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 650px) {
+  .hosting {
+    padding: 0 var(--page-gutter, 16px) 60px;
+  }
+
+  .hosting_card {
+    min-height: 260px;
+    padding: 32px 20px;
+  }
+
+  .hosting_card h2 {
+    font-size: 28px;
+  }
+}

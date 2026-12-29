@@ -1,0 +1,87 @@
+.inspiration {
+    background-color: #ffffff;
+    padding: 70px var(--page-gutter, 40px);
+  }
+  
+  .inspiration_container {
+    max-width: var(--page-max, 1200px);
+    margin: 0 auto;
+  }
+  
+  .inspiration_title {
+    margin-bottom: 30px;
+    font-size: 32px;
+    font-weight: 600;
+    color: #222222;
+  }
+  
+  .inspiration_grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  
+  .inspiration_card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 5px;
+    background-color: #ffffff;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+  }
+  
+  .inspiration_image {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    object-fit: cover;
+    display: block;
+  }
+  
+  .inspiration_info {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    background-color: #ff385c;
+    color: #ffffff;
+    text-align: center;
+  }
+  
+  .inspiration_info h3 {
+    margin-bottom: 2px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  
+  .inspiration_info p {
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: capitalize;
+  }
+  
+@media (max-width: 1000px) {
+  .inspiration_grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .inspiration {
+    padding: 40px var(--page-gutter, 16px);
+  }
+
+  .inspiration_title {
+    font-size: 26px;
+  }
+
+  .inspiration_grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 450px) {
+  .inspiration_grid {
+    grid-template-columns: 1fr;
+  }
+}

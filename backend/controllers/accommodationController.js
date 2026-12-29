@@ -54,7 +54,7 @@ const getAccommodations = async (req, res, next) => {
         requestedCheckOut > requestedCheckIn
       ) {
         const overlappingReservations = await Reservation.find({
-          status: { $ne: 'cancelled' },
+          status: { $in: ['pending', 'confirmed'] },
           checkIn: { $lt: requestedCheckOut },
           checkOut: { $gt: requestedCheckIn }
         }).select('accommodation');

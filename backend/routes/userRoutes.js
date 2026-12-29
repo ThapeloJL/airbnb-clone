@@ -12,6 +12,7 @@ const router = express.Router();
 // POST /api/users/register
 router.post(
   "/register",
+  requireBody,
   [
     body("name")
       .trim()
@@ -35,6 +36,7 @@ router.post(
       .isIn(["user", "host"])
       .withMessage("Invalid user role"),
   ],
+  handleValidation,
   registerUser,
 );
 

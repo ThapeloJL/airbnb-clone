@@ -2,26 +2,38 @@
 const { body } = require('express-validator');
 
 const loginValidators = [
+  body()
+    .custom((value) => {
+      const identifier = value.name ?? value.username;
+      return typeof identifier === 'string' && identifier.trim().length > 0 &&
+        identifier.trim().length <= 100;
+    })
+    .withMessage('Name is required')
+    .bail(),
+
   body('name')
+    .optional()
     .isString()
-    .withMessage('Name or email must be a string')
+    .withMessage('Name must be a string')
     .bail()
     .trim()
     .notEmpty()
-    .withMessage('Name or email is required')
+    .withMessage('Name is required')
     .bail()
-    .custom((value) => value.includes('@')
-      ? value.length <= 254
-      : value.length <= 100)
-    .withMessage('Name or email is too long'),
+    .isLength({ max: 100 })
+    .withMessage('Name cannot exceed 100 characters'),
 
-  // Treat values containing @ as email identifiers; the controller also supports names.
-  body('name')
-    .if((value) => typeof value === 'string' && value.includes('@'))
-    .isEmail()
-    .withMessage('Email must be valid')
+  body('username')
+    .optional()
+    .isString()
+    .withMessage('Username must be a string')
     .bail()
-    .customSanitizer((value) => value.toLowerCase()),
+    .trim()
+    .notEmpty()
+    .withMessage('Username is required')
+    .bail()
+    .isLength({ max: 100 })
+    .withMessage('Username cannot exceed 100 characters'),
 
   body('password')
     .isString()
@@ -30,8 +42,8 @@ const loginValidators = [
     .notEmpty()
     .withMessage('Password is required')
     .bail()
-    .isLength({ min: 8, max: 128 })
-    .withMessage('Password must be between 8 and 128 characters long')
+    .isLength({ max: 128 })
+    .withMessage('Password cannot exceed 128 characters')
 ];
 
 module.exports = {

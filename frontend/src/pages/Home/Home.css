@@ -1,0 +1,28 @@
+.home {
+  min-height: 100vh;
+  background-color: #ffffff;
+  --page-max: 1200px;
+  --page-gutter: 40px;
+}
+
+.home_top {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.home_content {
+  background-color: #ffffff;
+  color: #222222;
+}
+
+@media (max-width: 1024px) {
+  .home {
+    --page-gutter: 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .home {
+    --page-gutter: 16px;
+  }
+}

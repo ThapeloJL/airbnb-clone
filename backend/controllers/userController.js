@@ -71,29 +71,11 @@ const loginUser = async (req, res, next) => {
         });
       }
   
-      const { name, password } = req.body;
-      const identifier = name.trim();
-      let user = null;
-
-      if (identifier.includes('@')) {
-        user = await User.findOne({ email: identifier.toLowerCase() }).select('+password');
-      } else {
-        const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const matches = await User.find({
-          name: { $regex: `^${escaped}$`, $options: 'i' }
-        })
-          .select('+password')
-          .limit(2);
-
-        if (matches.length > 1) {
-          return res.status(401).json({
-            success: false,
-            message: 'Please log in with your email address'
-          });
-        }
-
-        user = matches[0] || null;
-      }
+      const { name, username, password } = req.body;
+      const identifier = (name || username || '').trim();
+      const user = await User.findOne({ name: identifier })
+        .collation({ locale: 'en', strength: 2 })
+        .select('+password');
   
       if (!user) {
         return res.status(401).json({

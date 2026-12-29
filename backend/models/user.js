@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [6, 'Password must be at least 6 characters long'],
+      minlength: [8, 'Password must be at least 8 characters long'],
       select: false
     },
 
@@ -33,6 +33,18 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true
+  }
+);
+
+// Login names are unique without regard to letter case.
+userSchema.index(
+  { name: 1 },
+  {
+    unique: true,
+    collation: {
+      locale: 'en',
+      strength: 2
+    }
   }
 );
 

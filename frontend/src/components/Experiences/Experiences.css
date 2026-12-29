@@ -1,0 +1,103 @@
+.experiences {
+  background-color: #ffffff;
+  padding: 0 var(--page-gutter, 40px) 70px;
+}
+
+.experiences_container {
+  max-width: var(--page-max, 1200px);
+  margin: 0 auto;
+}
+
+.experiences_title {
+  margin-bottom: 30px;
+  font-size: 32px;
+  font-weight: 600;
+  color: #222222;
+}
+
+.experiences_grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.experiences_card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 36px;
+  overflow: hidden;
+  border-radius: 5px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.experiences_card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 40%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+
+.experiences_card h3,
+.experiences_card button {
+  position: relative;
+  z-index: 1;
+}
+
+.experiences_card h3 {
+  max-width: 280px;
+  margin-bottom: 18px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.experiences_card button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #222222;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.experiences_card button:hover {
+  background-color: #ff385c;
+  color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .experiences_card {
+    padding: 28px;
+  }
+
+  .experiences_card h3 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 767px) {
+  .experiences {
+    padding: 0 var(--page-gutter, 16px) 50px;
+  }
+
+  .experiences_grid {
+    grid-template-columns: 1fr;
+  }
+
+  .experiences_title,
+  .experiences_card h3 {
+    font-size: 26px;
+  }
+}

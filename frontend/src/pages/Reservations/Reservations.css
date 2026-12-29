@@ -1,0 +1,106 @@
+.reservations_table_wrap {
+  margin-top: 24px;
+  overflow-x: auto;
+}
+
+.reservations_table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.reservations_table th,
+.reservations_table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #dddddd;
+  text-align: left;
+}
+
+.reservations_table th {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #717171;
+}
+
+.reservations_delete {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #222222;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reservations_delete:hover {
+  background: #ff385c;
+}
+
+.reservations_popup_overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.reservations_popup {
+  width: min(420px, 100%);
+  padding: 32px 28px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  text-align: center;
+}
+
+.reservations_popup h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+
+.reservations_popup p {
+  margin: 0 0 8px;
+  color: #484848;
+  line-height: 1.5;
+}
+
+.reservations_popup_actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.reservations_popup_delete,
+.reservations_popup_cancel {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.reservations_popup_delete {
+  border: none;
+  background: #ff385c;
+  color: #ffffff;
+}
+
+.reservations_popup_delete:hover:not(:disabled) {
+  background: #e61e4d;
+}
+
+.reservations_popup_cancel {
+  border: 1px solid #dddddd;
+  background: #ffffff;
+  color: #222222;
+}
+
+.reservations_popup_delete:disabled,
+.reservations_popup_cancel:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}

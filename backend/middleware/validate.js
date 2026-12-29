@@ -9,6 +9,7 @@ const handleValidation = (req, res, next) => {
   }
 
   return res.status(400).json({
+    success: false,
     message: 'Validation failed',
     errors: result.array().map((error) => ({
       field: error.path || 'request',
@@ -20,6 +21,7 @@ const handleValidation = (req, res, next) => {
 const requireBody = (req, res, next) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({
+      success: false,
       message: 'Validation failed',
       errors: [{
         field: 'body',

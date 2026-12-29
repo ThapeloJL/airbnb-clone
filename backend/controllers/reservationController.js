@@ -151,39 +151,6 @@ const createReservation = async (req, res, next) => {
     const totalPrice =
       discountedSubtotal + cleaningFee + serviceFee;
 
-    const MILLISECONDS_PER_DAY = 1000 * 60 * 60 * 24;
-const ACTIVE_RESERVATION_STATUSES = ['pending', 'confirmed'];
-
-const toCalendarDateString = (value) => {
-  if (typeof value === 'string') {
-    return value.slice(0, 10);
-  }
-
-  const date = new Date(value);
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const todayCalendarDateString = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const parseCalendarDateUtc = (value) => {
-  const [year, month, day] = toCalendarDateString(value).split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-};
-
-const nightsBetweenCalendarDates = (startDate, endDate) => {
-  return Math.round((endDate.getTime() - startDate.getTime()) / MILLISECONDS_PER_DAY);
-};
-
-// Create reservation
     const reservation = await Reservation.create({
       user: req.user.userId,
       accommodation,
