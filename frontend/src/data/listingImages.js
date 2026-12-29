@@ -12,7 +12,8 @@ import hoedspruitRoom1 from '../assets/images/hoedspruit-room1.jpg';
 import sandtonRoom from '../assets/images/sandton-room.jpg';
 
 const API_ORIGIN = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api')
 ).replace(/\/api\/?$/, '');
 
 function fileNameFromSrc(src) {
