@@ -1,5 +1,9 @@
 import { format } from 'date-fns';
 
+export function formatMoney(value) {
+  return Number(value || 0).toFixed(2);
+}
+
 export function countLabel(value, singular, plural) {
   const count = Number(value) || 0;
   return `${count} ${count === 1 ? singular : plural}`;

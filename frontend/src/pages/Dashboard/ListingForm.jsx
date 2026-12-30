@@ -43,16 +43,21 @@ function ListingForm({ listingId }) {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    if (!listingId) return;
+    if (!listingId) return undefined;
+    let active = true;
 
     api
       .get(`/accommodations/${listingId}`)
       .then((response) => {
-        setForm(listingToForm(response.data.accommodation));
+        if (active) setForm(listingToForm(response.data.accommodation));
       })
       .catch(() => {
-        setFeedback('Could not load this listing.');
+        if (active) setFeedback('Could not load this listing.');
       });
+
+    return () => {
+      active = false;
+    };
   }, [listingId]);
 
   const updateField = (field, value) => {
@@ -172,11 +177,12 @@ function ListingForm({ listingId }) {
       </Field>
 
       <div className="listing_form_row">
-        {STAY_FIELDS.map(({ field, label, min }) => (
+        {STAY_FIELDS.map(({ field, label, min, max }) => (
           <Field key={field} label={label} error={errors[field]}>
             <input
               type="number"
               min={min}
+              max={max}
               value={form[field]}
               onChange={(event) => updateField(field, event.target.value)}
             />

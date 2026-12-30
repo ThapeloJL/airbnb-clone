@@ -1,1 +1,5 @@
+# Proxy /api and /uploads to the deployed backend from your host before this rule,
+# otherwise requests to those paths must not return index.html.
+/api/* /index.html 404
+/uploads/* /index.html 404
 /* /index.html 200

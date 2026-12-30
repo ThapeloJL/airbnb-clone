@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { addDays, differenceInCalendarDays, format as formatDate } from 'date-fns';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   CleaningServicesOutlined,
@@ -8,10 +9,10 @@ import {
 } from '../../components/Icons/Icons';
 import PageLayout from '../../components/PageLayout/PageLayout';
 import { useAuth } from '../../context/AuthContextState';
-import { getHostProfile } from '../../data/hostProfiles';
+import defaultHostPhoto from '../../assets/images/profile.jpg';
 import { getListingImages, getSleepImages } from '../../data/listingImages';
 import api from '../../services/api';
-import { countLabel, nightsBetween } from '../../utils/format';
+import { countLabel, nightsBetween, parseDate } from '../../utils/format';
 import DetailsAmenities from './DetailsAmenities';
 import DetailsGallery from './DetailsGallery';
 import DetailsReviews from './DetailsReviews';
@@ -22,26 +23,86 @@ import ReserveCard from './ReserveCard';
 import StayCalendars from './StayCalendars';
 import './LocationDetails.css';
 
+const MAX_RANGE_DAYS = 365;
+
+function disabledDatesFromRanges(bookedRanges, startOffset, includeEnd = false) {
+  const disabled = [];
+  bookedRanges.forEach(({ checkIn, checkOut }) => {
+    const start = parseDate(checkIn);
+    const end = parseDate(checkOut);
+    if (!start || !end) return;
+
+    const days = Math.min(differenceInCalendarDays(end, start), MAX_RANGE_DAYS);
+    const lastDay = days + (includeEnd ? 1 : 0);
+    for (let day = startOffset; day < lastDay; day += 1) {
+      disabled.push(addDays(start, day));
+    }
+  });
+  return disabled;
+}
+
 function LocationDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [listing, setListing] = useState(null);
-  const [error, setError] = useState('');
+  const [listingState, setListingState] = useState({
+    id: null,
+    listing: null,
+    error: '',
+    loading: true
+  });
+  const [bookedState, setBookedState] = useState({ id: null, ranges: [] });
   const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || '');
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') || '');
   const [guests, setGuests] = useState(Number(searchParams.get('guests') || 0));
 
+  // Derive the current listing's loading state from the route id without an effect render.
+  const loading = listingState.id !== id || listingState.loading;
+  const listing = listingState.id === id ? listingState.listing : null;
+  const error = listingState.id === id ? listingState.error : '';
+  const bookedRanges = useMemo(
+    () => (bookedState.id === id ? bookedState.ranges : []),
+    [bookedState, id]
+  );
+
   useEffect(() => {
+    let active = true;
+
     api
       .get(`/accommodations/${id}`)
-      .then((response) => setListing(response.data.accommodation))
+      .then((response) => {
+        if (active) {
+          setListingState({ id, listing: response.data.accommodation, error: '', loading: false });
+        }
+      })
       .catch((err) => {
-        setError(err.response?.data?.message || 'Listing not found.');
+        if (active) {
+          setListingState({
+            id,
+            listing: null,
+            error: err.response?.data?.message || 'Listing not found.',
+            loading: false
+          });
+        }
       });
+
+    const today = formatDate(new Date(), 'yyyy-MM-dd');
+    const endDate = formatDate(addDays(new Date(), 90), 'yyyy-MM-dd');
+    api
+      .get(`/accommodations/${id}/availability`, { params: { from: today, to: endDate } })
+      .then((response) => {
+        if (active) setBookedState({ id, ranges: response.data.bookedRanges || [] });
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -54,6 +115,16 @@ function LocationDetails() {
   }, [confirmed]);
 
   const nights = nightsBetween(checkIn, checkOut);
+
+  const disabledCheckIn = useMemo(
+    () => disabledDatesFromRanges(bookedRanges, 0),
+    [bookedRanges]
+  );
+  // Checkout day can equal the next guest's check-in day, so shift the blocked window by 1.
+  const disabledCheckOut = useMemo(
+    () => disabledDatesFromRanges(bookedRanges, 1),
+    [bookedRanges]
+  );
 
   const costs = useMemo(() => {
     if (!listing) return null;
@@ -72,7 +143,7 @@ function LocationDetails() {
   }, [listing, nights]);
 
   const reserve = async () => {
-    setError('');
+    setBookingError('');
     setConfirmed(false);
 
     if (!user) {
@@ -80,14 +151,15 @@ function LocationDetails() {
       return;
     }
     if (!checkIn || !checkOut || nights < 1) {
-      setError('Please choose valid check-in and check-out dates.');
+      setBookingError('Please choose valid check-in and check-out dates.');
       return;
     }
-    if (!guests || guests < 1) {
-      setError('Please choose at least 1 guest.');
+    if (!guests || guests < 1 || guests > listing.guests) {
+      setBookingError(`Please choose between 1 and ${listing.guests} guests.`);
       return;
     }
 
+    setSubmitting(true);
     try {
       await api.post('/reservations', {
         accommodation: listing._id,
@@ -96,12 +168,19 @@ function LocationDetails() {
         guests
       });
       setConfirmed(true);
+      setBookedState((current) =>
+        current.id === id
+          ? { ...current, ranges: [...current.ranges, { checkIn, checkOut }] }
+          : current
+      );
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not complete the reservation.');
+      setBookingError(err.response?.data?.message || 'Could not complete the reservation.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (!listing && !error) {
+  if (loading || (!listing && !error)) {
     return (
       <PageLayout>
         <main className="page_main">Loading listing...</main>
@@ -121,7 +200,7 @@ function LocationDetails() {
 
   const images = getListingImages(listing);
   const sleepImages = getSleepImages(listing);
-  const { name: hostName, photo: hostPhoto } = getHostProfile(listing);
+  const hostName = listing.host?.name || 'Host';
 
   return (
     <PageLayout>
@@ -211,11 +290,13 @@ function LocationDetails() {
               checkOut={checkOut}
               onCheckIn={setCheckIn}
               onCheckOut={setCheckOut}
+              disabledCheckIn={disabledCheckIn}
+              disabledCheckOut={disabledCheckOut}
             />
             <DetailsReviews listing={listing} />
             <HostSection
               hostName={hostName}
-              hostPhoto={hostPhoto}
+              hostPhoto={defaultHostPhoto}
               reviews={listing.reviews}
             />
             <PoliciesSection />
@@ -228,7 +309,8 @@ function LocationDetails() {
             guests={guests}
             nights={nights}
             costs={costs}
-            error={error}
+            error={error || bookingError}
+            submitting={submitting}
             onCheckIn={setCheckIn}
             onCheckOut={setCheckOut}
             onGuests={setGuests}

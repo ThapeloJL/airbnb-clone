@@ -29,6 +29,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['user', 'host', 'admin'],
       default: 'user'
+    },
+
+    // Incremented on logout/password change to revoke all existing tokens.
+    tokenVersion: {
+      type: Number,
+      default: 0
     }
   },
   {

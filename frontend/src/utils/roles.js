@@ -1,10 +1,11 @@
 export function listingsPathFor(role) {
-  return role === 'admin' ? '/admin/view-listings' : '/dashboard';
+  return role === 'host' || role === 'admin'
+    ? '/admin/view-listings'
+    : '/dashboard';
 }
 
 export function homeAfterLogin(role) {
-  if (role === 'admin') return '/admin/view-listings';
-  if (role === 'host') return '/dashboard';
+  if (role === 'host' || role === 'admin') return '/admin/view-listings';
   return '/';
 }
 

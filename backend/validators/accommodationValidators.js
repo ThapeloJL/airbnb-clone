@@ -87,6 +87,20 @@ const makeArrayRule = (field, options, itemValidator, update = false, optional =
     .withMessage(options.itemMessage);
 };
 
+let allowedImageOrigin = null;
+if (process.env.IMAGE_CDN_ORIGIN) {
+  let parsed;
+  try {
+    parsed = new URL(process.env.IMAGE_CDN_ORIGIN);
+  } catch {
+    throw new Error('IMAGE_CDN_ORIGIN must be a valid https:// URL');
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new Error('IMAGE_CDN_ORIGIN must use https://');
+  }
+  allowedImageOrigin = parsed.origin;
+}
+
 const isImageReference = (value) => {
   if (typeof value !== 'string') {
     return false;
@@ -96,13 +110,20 @@ const isImageReference = (value) => {
     return true;
   }
 
+  if (!allowedImageOrigin) {
+    return false;
+  }
+
   try {
     const url = new URL(value);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+    return url.protocol === 'https:' && url.origin === allowedImageOrigin;
   } catch {
     return false;
   }
 };
+
+const hasAtMostTwoDecimals = (value) =>
+  Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
 
 const commonAccommodationRules = (update = false) => [
   makeTextRule('title', 'Title', 150, update),
@@ -121,16 +142,18 @@ const commonAccommodationRules = (update = false) => [
       .isIn(ACCOMMODATION_TYPES)
       .withMessage('Invalid accommodation type');
   })(),
-  makeNumberRule('bedrooms', 'Bedrooms must be a non-negative integer', (value) => (
-    Number.isInteger(value) && value >= 0
+  makeNumberRule('bedrooms', 'Bedrooms must be an integer from 0 to 50', (value) => (
+    Number.isInteger(value) && value >= 0 && value <= 50
   ), update),
-  makeNumberRule('bathrooms', 'Bathrooms must be a non-negative integer', (value) => (
-    Number.isInteger(value) && value >= 0
+  makeNumberRule('bathrooms', 'Bathrooms must be an integer from 0 to 50', (value) => (
+    Number.isInteger(value) && value >= 0 && value <= 50
   ), update),
-  makeNumberRule('guests', 'Guests must be an integer of at least 1', (value) => (
-    Number.isInteger(value) && value >= 1
+  makeNumberRule('guests', 'Guests must be an integer from 1 to 1000', (value) => (
+    Number.isInteger(value) && value >= 1 && value <= 1000
   ), update),
-  makeNumberRule('price', 'Price must be a number greater than 0', (value) => value > 0, update),
+  makeNumberRule('price', 'Price must be between 1 and 1,000,000', (value) => (
+    value > 0 && value <= 1_000_000 && hasAtMostTwoDecimals(value)
+  ), update),
   makeArrayRule('amenities', {
     max: 50,
     message: 'Amenities must be an array of at most 50 items',
@@ -145,11 +168,11 @@ const commonAccommodationRules = (update = false) => [
   makeNumberRule('discount', 'Discount must be a number from 0 to 100', (value) => (
     value >= 0 && value <= 100
   ), update, true),
-  makeNumberRule('cleaningFee', 'Cleaning fee must be a non-negative number', (value) => (
-    value >= 0
+  makeNumberRule('cleaningFee', 'Cleaning fee must be between 0 and 1,000,000', (value) => (
+    value >= 0 && value <= 1_000_000 && hasAtMostTwoDecimals(value)
   ), update, true),
-  makeNumberRule('serviceFee', 'Service fee must be a non-negative number', (value) => (
-    value >= 0
+  makeNumberRule('serviceFee', 'Service fee must be between 0 and 1,000,000', (value) => (
+    value >= 0 && value <= 1_000_000 && hasAtMostTwoDecimals(value)
   ), update, true),
   ...['enhancedCleaning', 'selfCheckIn'].map((field) => {
     return body(field)
@@ -249,9 +272,28 @@ const accommodationListQueryValidators = [
       if (typeof checkIn !== 'string' || Number.isNaN(Date.parse(checkIn)) || Number.isNaN(Date.parse(value))) {
         return true;
       }
-      return new Date(value) > new Date(checkIn);
+      const nights = (Date.parse(value) - Date.parse(checkIn)) / (24 * 60 * 60 * 1000);
+      return nights > 0 && nights <= 365;
     })
-    .withMessage('Check-out must be after check-in')
+    .withMessage('Check-out must be after check-in and the range cannot exceed 365 nights')
+];
+
+const availabilityQueryValidators = [
+  query('from')
+    .optional()
+    .isISO8601({ strict: true })
+    .withMessage('from must be a valid ISO date'),
+  query('to')
+    .optional()
+    .isISO8601({ strict: true })
+    .withMessage('to must be a valid ISO date')
+    .bail()
+    .custom((value, { req }) => {
+      const from = req.query.from || new Date().toISOString().slice(0, 10);
+      return Date.parse(value) >= Date.parse(from) &&
+        (Date.parse(value) - Date.parse(from)) <= 365 * 24 * 60 * 60 * 1000;
+    })
+    .withMessage('to must be on or after from and within 365 nights')
 ];
 
 const hostAccommodationQueryValidators = listQueryValidators;
@@ -260,5 +302,6 @@ module.exports = {
   createAccommodationValidators,
   updateAccommodationValidators,
   accommodationListQueryValidators,
+  availabilityQueryValidators,
   hostAccommodationQueryValidators
 };

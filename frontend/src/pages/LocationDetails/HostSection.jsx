@@ -1,9 +1,3 @@
-import {
-  StarBorderOutlined,
-  VerifiedUserOutlined,
-  WorkspacePremiumOutlined
-} from '../../components/Icons/Icons';
-
 import { countLabel } from '../../utils/format';
 
 function HostSection({ hostName, hostPhoto, reviews }) {
@@ -18,24 +12,9 @@ function HostSection({ hostName, hostPhoto, reviews }) {
 
         <div>
           <h2>Hosted by {hostName}</h2>
-          <p>Joined July 2023</p>
+          <p>{countLabel(reviews, 'review', 'reviews')}</p>
         </div>
       </div>
-
-      <ul className="details_host_facts">
-        <li>
-          <StarBorderOutlined />
-          <span>{countLabel(reviews, 'review', 'reviews')}</span>
-        </li>
-        <li>
-          <VerifiedUserOutlined />
-          <span>Identity verified</span>
-        </li>
-        <li>
-          <WorkspacePremiumOutlined />
-          <span>Superhost</span>
-        </li>
-      </ul>
     </section>
   );
 }

@@ -116,7 +116,7 @@ function Header({ variant = 'dark' }) {
             <button
               className="header_host"
               type="button"
-              onClick={() => goTo('/login')}
+              onClick={() => goTo('/register?role=host')}
             >
               Become a host
             </button>
@@ -191,7 +191,7 @@ function Header({ variant = 'dark' }) {
                       <button
                         className="header_dropdown_host"
                         type="button"
-                        onClick={() => goTo('/login')}
+                        onClick={() => goTo('/register?role=host')}
                       >
                         Become a host
                       </button>

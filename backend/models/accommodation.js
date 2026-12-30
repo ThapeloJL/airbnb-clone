@@ -180,4 +180,8 @@ accommodationSchema.index({
   createdAt: -1
 });
 
+accommodationSchema.index({
+  createdAt: -1
+});
+
 module.exports = mongoose.model('Accommodation', accommodationSchema);

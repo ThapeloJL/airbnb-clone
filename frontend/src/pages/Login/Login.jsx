@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContextState';
@@ -9,6 +9,7 @@ import './Login.css';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [username, setUsername] = useState('');
@@ -44,7 +45,13 @@ function Login() {
         password
       });
       login(response.data.user, response.data.token);
-      navigate(homeAfterLogin(response.data.user.role));
+      const from = location.state?.from;
+      navigate(
+        response.data.user.role === 'user'
+          ? (from || '/')
+          : homeAfterLogin(response.data.user.role),
+        { replace: true }
+      );
     } catch (error) {
       setApiError(getApiError(error, 'Unable to log in. Please try again.'));
     } finally {
@@ -99,6 +106,15 @@ function Login() {
         <button type="submit" disabled={loading}>
           {loading ? 'Logging in...' : 'Log in'}
         </button>
+
+        <div className="login_signup_links">
+          <p>
+            Don&apos;t have an account? <Link to="/register">Sign up</Link>
+          </p>
+          <p>
+            <Link to="/register?role=host">Become a host</Link>
+          </p>
+        </div>
       </form>
     </main>
   );

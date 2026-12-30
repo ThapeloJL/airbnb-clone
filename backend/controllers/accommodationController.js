@@ -3,6 +3,7 @@ const { validationResult } = require('express-validator');
 const Accommodation = require('../models/accommodation');
 const Reservation = require('../models/reservation');
 const { pickAccommodationFields } = require('../utils/pickAccommodationFields');
+const { withListingLock, removeListingLock } = require('../utils/withListingLock');
 
 const createAccommodation = async (req, res, next) => {
   try {
@@ -34,7 +35,8 @@ const getAccommodations = async (req, res, next) => {
     const filter = {};
 
     if (req.query.location) {
-      filter.location = new RegExp(req.query.location, 'i');
+      const escapedLocation = String(req.query.location).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.location = new RegExp(escapedLocation, 'i');
     }
 
     if (req.query.guests) {
@@ -44,39 +46,80 @@ const getAccommodations = async (req, res, next) => {
       }
     }
 
-    if (req.query.checkIn && req.query.checkOut) {
-      const requestedCheckIn = new Date(req.query.checkIn);
-      const requestedCheckOut = new Date(req.query.checkOut);
+    let accommodations;
+    let total;
 
-      if (
-        !Number.isNaN(requestedCheckIn.getTime()) &&
-        !Number.isNaN(requestedCheckOut.getTime()) &&
-        requestedCheckOut > requestedCheckIn
-      ) {
-        const overlappingReservations = await Reservation.find({
-          status: { $in: ['pending', 'confirmed'] },
-          checkIn: { $lt: requestedCheckOut },
-          checkOut: { $gt: requestedCheckIn }
-        }).select('accommodation');
+    const requestedCheckIn = req.query.checkIn ? new Date(req.query.checkIn) : null;
+    const requestedCheckOut = req.query.checkOut ? new Date(req.query.checkOut) : null;
+    const hasDateFilter =
+      requestedCheckIn &&
+      requestedCheckOut &&
+      !Number.isNaN(requestedCheckIn.getTime()) &&
+      !Number.isNaN(requestedCheckOut.getTime()) &&
+      requestedCheckOut > requestedCheckIn;
 
-        const unavailableIds = overlappingReservations.map(
-          (reservation) => reservation.accommodation
-        );
-
-        if (unavailableIds.length > 0) {
-          filter._id = { $nin: unavailableIds };
+    if (hasDateFilter) {
+      const [facet] = await Accommodation.aggregate([
+        { $match: filter },
+        {
+          $lookup: {
+            from: Reservation.collection.name,
+            let: { accommodationId: '$_id' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$accommodation', '$$accommodationId'] },
+                      { $in: ['$status', ['pending', 'confirmed']] },
+                      { $lt: ['$checkIn', requestedCheckOut] },
+                      { $gt: ['$checkOut', requestedCheckIn] }
+                    ]
+                  }
+                }
+              },
+              { $limit: 1 },
+              { $project: { _id: 1 } }
+            ],
+            as: 'conflictingReservations'
+          }
+        },
+        { $match: { conflictingReservations: { $size: 0 } } },
+        { $project: { conflictingReservations: 0 } },
+        {
+          $facet: {
+            items: [
+              { $sort: { createdAt: -1 } },
+              { $skip: skip },
+              { $limit: limit },
+              {
+                $lookup: {
+                  from: 'users',
+                  localField: 'host',
+                  foreignField: '_id',
+                  pipeline: [{ $project: { name: 1 } }],
+                  as: 'host'
+                }
+              },
+              { $unwind: { path: '$host', preserveNullAndEmptyArrays: true } }
+            ],
+            meta: [{ $count: 'total' }]
+          }
         }
-      }
-    }
+      ]);
 
-    const [accommodations, total] = await Promise.all([
-      Accommodation.find(filter)
-        .populate('host', 'name email')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
-      Accommodation.countDocuments(filter)
-    ]);
+      accommodations = facet?.items || [];
+      total = facet?.meta?.[0]?.total || 0;
+    } else {
+      [accommodations, total] = await Promise.all([
+        Accommodation.find(filter)
+          .populate('host', 'name')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit),
+        Accommodation.countDocuments(filter)
+      ]);
+    }
 
     res.status(200).json({
       success: true,
@@ -100,7 +143,7 @@ const getHostAccommodations = async (req, res, next) => {
 
     const [accommodations, total] = await Promise.all([
       Accommodation.find(filter)
-        .populate('host', 'name email')
+        .populate('host', 'name')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -128,7 +171,7 @@ const getAccommodation = async (req, res, next) => {
 
     const accommodation = await Accommodation.findById(req.params.id).populate(
       'host',
-      'name email'
+      'name'
     );
 
     if (!accommodation) {
@@ -136,6 +179,45 @@ const getAccommodation = async (req, res, next) => {
     }
 
     res.status(200).json({ success: true, accommodation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAccommodationAvailability = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid accommodation ID' });
+    }
+
+    const accommodation = await Accommodation.exists({ _id: id });
+    if (!accommodation) {
+      return res.status(404).json({ success: false, message: 'Accommodation not found' });
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const from = req.query.from || today;
+    const to = req.query.to || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const fromDate = new Date(`${from}T00:00:00.000Z`);
+    const toDate = new Date(`${to}T00:00:00.000Z`);
+
+    const reservations = await Reservation.find({
+      accommodation: id,
+      status: { $in: ['pending', 'confirmed'] },
+      checkIn: { $lt: toDate },
+      checkOut: { $gt: fromDate }
+    })
+      .select('checkIn checkOut')
+      .sort({ checkIn: 1 });
+
+    const bookedRanges = reservations.map((item) => ({
+      checkIn: item.checkIn.toISOString().slice(0, 10),
+      checkOut: item.checkOut.toISOString().slice(0, 10)
+    }));
+
+    res.status(200).json({ success: true, from, to, bookedRanges });
   } catch (error) {
     next(error);
   }
@@ -195,27 +277,31 @@ const deleteAccommodation = async (req, res, next) => {
       });
     }
 
-    const today = new Date();
-    const todayUtc = new Date(Date.UTC(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate()
-    ));
+    const result = await withListingLock(accommodation._id, async () => {
+      const todayUtc = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
 
-    const activeReservation = await Reservation.exists({
-      accommodation: accommodation._id,
-      status: { $in: ['pending', 'confirmed'] },
-      checkOut: { $gt: todayUtc }
+      const activeReservation = await Reservation.exists({
+        accommodation: accommodation._id,
+        status: { $in: ['pending', 'confirmed'] },
+        checkOut: { $gt: todayUtc }
+      });
+
+      if (activeReservation) {
+        return { conflict: true };
+      }
+
+      await accommodation.deleteOne();
+      await removeListingLock(accommodation._id);
+      return { deleted: true };
     });
 
-    if (activeReservation) {
+    if (result.conflict) {
       return res.status(409).json({
         success: false,
         message: 'Cannot delete an accommodation with active reservations'
       });
     }
 
-    await accommodation.deleteOne();
     res.status(200).json({
       success: true,
       message: 'Accommodation deleted successfully'
@@ -230,6 +316,7 @@ module.exports = {
   getAccommodations,
   getHostAccommodations,
   getAccommodation,
+  getAccommodationAvailability,
   updateAccommodation,
   deleteAccommodation
 };

@@ -6,16 +6,21 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
-const rateLimit = require('express-rate-limit');
 
 const connectDB = require('./config/db');
 const userRoutes = require('./routes/userRoutes');
 const accommodationRoutes = require('./routes/accommodationRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const BookingNight = require('./models/bookingNight');
+const { userLimiter } = require('./middleware/rateLimiters');
 
 const app = express();
-app.set('trust proxy', 1);
+// Only trust X-Forwarded-* headers when TRUST_PROXY is explicitly configured.
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) {
+  app.set('trust proxy', Number(trustProxy) || trustProxy);
+}
 
 const PORT = process.env.PORT || 5000;
 const corsOrigin = process.env.CORS_ORIGIN
@@ -29,30 +34,37 @@ const corsOrigin = process.env.CORS_ORIGIN
       'http://127.0.0.1:5174'
     ];
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 100,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many authentication requests. Please try again later.'
-  }
-});
-
 const startServer = async () => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is required');
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    if (!process.env.JWT_REFRESH_SECRET) {
+      throw new Error('JWT_REFRESH_SECRET is required in production');
+    }
+    if (corsOrigin.some((origin) => /localhost|127\.0\.0\.1/i.test(origin))) {
+      throw new Error('Set CORS_ORIGIN to your production frontend origin');
+    }
+    if (/localhost|127\.0\.0\.1/i.test(process.env.MONGODB_URI || '')) {
+      throw new Error('Set MONGODB_URI to a production database');
+    }
+  }
+
   await connectDB();
+  await BookingNight.init();
 
   app.use(helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' }
   }));
-  app.use(cors({ origin: corsOrigin, credentials: true }));
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(cors({
+    origin: (origin, callback) => {
+      callback(null, !origin || corsOrigin.includes(origin));
+    },
+    credentials: true
+  }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -64,7 +76,7 @@ const startServer = async () => {
     });
   });
 
-  app.use('/api/users', authLimiter, userRoutes);
+  app.use('/api/users', userLimiter, userRoutes);
   app.use('/api/accommodations', accommodationRoutes);
   app.use('/api/reservations', reservationRoutes);
   app.use('/api/uploads', uploadRoutes);

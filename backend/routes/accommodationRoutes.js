@@ -5,6 +5,7 @@ const {
   getAccommodations,
   getHostAccommodations,
   getAccommodation,
+  getAccommodationAvailability,
   updateAccommodation,
   deleteAccommodation
 } = require('../controllers/accommodationController');
@@ -19,6 +20,7 @@ const {
   createAccommodationValidators,
   updateAccommodationValidators,
   accommodationListQueryValidators,
+  availabilityQueryValidators,
   hostAccommodationQueryValidators
 } = require('../validators/accommodationValidators');
 
@@ -35,6 +37,15 @@ router.get(
   hostAccommodationQueryValidators,
   handleValidation,
   getHostAccommodations
+);
+
+// GET /api/accommodations/:id/availability
+router.get(
+  '/:id/availability',
+  objectIdParam(),
+  availabilityQueryValidators,
+  handleValidation,
+  getAccommodationAvailability
 );
 
 // GET /api/accommodations/:id

@@ -4,7 +4,16 @@ import { parseDate, toDateValue } from '../../utils/format';
 import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
 
-function StayCalendars({ location, nights, checkIn, checkOut, onCheckIn, onCheckOut }) {
+function StayCalendars({
+  location,
+  nights,
+  checkIn,
+  checkOut,
+  onCheckIn,
+  onCheckOut,
+  disabledCheckIn = [],
+  disabledCheckOut = []
+}) {
   return (
     <section className="details_section details_stay">
       <h2>
@@ -21,6 +30,7 @@ function StayCalendars({ location, nights, checkIn, checkOut, onCheckIn, onCheck
               if (checkOut && parseDate(checkOut) <= date) onCheckOut('');
             }}
             minDate={new Date()}
+            disabledDates={disabledCheckIn}
             color="#ff385c"
             rangeColors={['#ff385c']}
             showDateDisplay={false}
@@ -33,6 +43,7 @@ function StayCalendars({ location, nights, checkIn, checkOut, onCheckIn, onCheck
             date={parseDate(checkOut) || parseDate(checkIn) || new Date()}
             onChange={(date) => onCheckOut(toDateValue(date))}
             minDate={parseDate(checkIn) || new Date()}
+            disabledDates={disabledCheckOut}
             color="#ff385c"
             rangeColors={['#ff385c']}
             showDateDisplay={false}

@@ -25,7 +25,7 @@ A responsive, interactive **React.js** web application replicating the core cust
 * **Header & 5-Photo Gallery:** Displays property title, star rating, location, and a 5-image grid (1 large main image on the left, 4 smaller images stacked 2×2 on the right).
 * **Two-Column Details Layout:**
   * **Left Column:** Accommodation details, *Where you'll sleep*, *What this place offers*, *7 nights in [Location]*, categorized ratings & reviews, host details, and *House Rules, Health & Safety, and Cancellation Policy*.
-  * **Right Column (Dynamic Cost Calculator):** Live calculation of `price × nights`, weekly discount, cleaning fee, service fee, and occupancy taxes based on date pickers and guest count, connected to a **Reserve** button that posts bookings to MongoDB.
+  * **Right Column (Dynamic Cost Calculator):** Live calculation of `price × nights`, weekly discount, cleaning fee, and service fee based on date pickers and guest count, connected to a **Reserve** button that posts bookings to MongoDB (the backend recalculates the authoritative total).
 
 ---
 

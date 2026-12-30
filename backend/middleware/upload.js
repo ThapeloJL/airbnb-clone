@@ -12,11 +12,43 @@ const ALLOWED_IMAGE_TYPES = {
   'image/gif': ['.gif']
 };
 
-const createInvalidFileError = () => {
-  const error = new Error('Only JPG, PNG, WebP, and GIF image files are allowed');
+const createInvalidFileError = (message = 'Only valid JPG, PNG, WebP, and GIF image files are allowed') => {
+  const error = new Error(message);
   error.statusCode = 415;
   error.code = 'INVALID_FILE_TYPE';
   return error;
+};
+
+const removeFiles = (files) => {
+  (files || []).forEach((file) => {
+    if (file && file.path) {
+      fs.unlink(file.path, () => {});
+    }
+  });
+};
+
+// Inspect real file bytes instead of trusting the client-provided mimetype/extension.
+const hasImageSignature = (filePath) => {
+  let header;
+  try {
+    const descriptor = fs.openSync(filePath, 'r');
+    try {
+      header = Buffer.alloc(12);
+      fs.readSync(descriptor, header, 0, 12, 0);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+  } catch {
+    return false;
+  }
+
+  const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+  const isPng = header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const isGif = header.subarray(0, 6).toString('ascii').startsWith('GIF8');
+  const isWebp = header.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    header.subarray(8, 12).toString('ascii') === 'WEBP';
+
+  return isJpeg || isPng || isGif || isWebp;
 };
 
 const storage = multer.diskStorage({
@@ -27,7 +59,7 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({
+const multerUpload = multer({
   storage,
   limits: {
     fileSize: 5 * 1024 * 1024,
@@ -38,7 +70,7 @@ const upload = multer({
     const extension = path.extname(file.originalname).toLowerCase();
 
     if (!allowedExtensions || !allowedExtensions.includes(extension)) {
-      callback(createInvalidFileError());
+      callback(createInvalidFileError('Only JPG, PNG, WebP, and GIF image files are allowed'));
       return;
     }
 
@@ -46,4 +78,25 @@ const upload = multer({
   }
 });
 
-module.exports = upload;
+// Wrap multer so files written before an error are removed from disk.
+const uploadImagesMiddleware = (req, res, next) => {
+  multerUpload.array('images', 8)(req, res, (error) => {
+    if (error) {
+      removeFiles(req.files);
+      return next(error);
+    }
+
+    const files = req.files || [];
+    const invalid = files.find((file) => !hasImageSignature(file.path));
+    if (invalid) {
+      removeFiles(files);
+      return next(createInvalidFileError('Uploaded file contents do not match a supported image format'));
+    }
+
+    return next();
+  });
+};
+
+module.exports = uploadImagesMiddleware;
+module.exports.removeFiles = removeFiles;
+module.exports.uploadDir = uploadDir;

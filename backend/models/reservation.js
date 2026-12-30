@@ -14,6 +14,14 @@ const reservationSchema = new mongoose.Schema(
       required: [true, "Accommodation is required"],
     },
 
+    // Snapshot of the listing's host so historical bookings remain accessible
+    // even after the accommodation document is deleted.
+    host: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
     checkIn: {
       type: Date,
       required: [true, "Check-in date is required"],
@@ -93,6 +101,14 @@ reservationSchema.index({
 reservationSchema.index({
   user: 1,
   createdAt: -1,
+});
+
+// Supports the public availability filter across all accommodations.
+reservationSchema.index({
+  status: 1,
+  checkIn: 1,
+  checkOut: 1,
+  accommodation: 1,
 });
 
 module.exports = mongoose.model("Reservation", reservationSchema);

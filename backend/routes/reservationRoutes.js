@@ -18,8 +18,10 @@ const {
 } = require('../middleware/validate');
 const {
   createReservationValidators,
-  updateReservationValidators
+  updateReservationValidators,
+  reservationListQueryValidators
 } = require('../validators/reservationValidators');
+const { bookingLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
@@ -29,6 +31,7 @@ router.use(auth);
 // POST /api/reservations
 router.post(
   '/',
+  bookingLimiter,
   requireBody,
   createReservationValidators,
   handleValidation,
@@ -36,13 +39,19 @@ router.post(
 );
 
 // GET /api/reservations — admin sees every booking
-router.get('/', authorize('admin'), getAllReservations);
+router.get('/', authorize('admin'), reservationListQueryValidators, handleValidation, getAllReservations);
 
 // GET /api/reservations/user
-router.get('/user', getUserReservations);
+router.get('/user', reservationListQueryValidators, handleValidation, getUserReservations);
 
 // GET /api/reservations/host
-router.get('/host', authorize('host', 'admin'), getHostReservations);
+router.get(
+  '/host',
+  authorize('host', 'admin'),
+  reservationListQueryValidators,
+  handleValidation,
+  getHostReservations
+);
 
 // GET /api/reservations/:id
 router.get('/:id', objectIdParam(), handleValidation, getReservation);

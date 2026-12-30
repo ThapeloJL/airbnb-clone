@@ -2,7 +2,7 @@
 const mongoose = require('mongoose');
 const multer = require('multer');
 
-const errorHandler = (error, _req, res, _next) => {
+const errorHandler = (error, req, res, _next) => {
   let status = 500;
   let message = 'Internal server error';
   let errors = [];
@@ -53,10 +53,10 @@ const errorHandler = (error, _req, res, _next) => {
     const field = error.keyPattern
       ? Object.keys(error.keyPattern)[0]
       : 'record';
-    errors = [{
-      field,
-      message: 'A record with this value already exists'
-    }];
+    message = field === 'name'
+      ? 'A user with this name already exists'
+      : 'A record with this value already exists';
+    errors = [{ field, message }];
   } else {
     const requestedStatus = error && (error.statusCode || error.status);
     if (Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus < 500) {
@@ -67,6 +67,10 @@ const errorHandler = (error, _req, res, _next) => {
           ? 'Unsupported media type'
           : 'Invalid request';
     }
+  }
+
+  if (status >= 500) {
+    console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`, error);
   }
 
   return res.status(status).json({ success: false, message, errors });

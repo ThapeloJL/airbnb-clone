@@ -95,6 +95,45 @@
   background: #e00b41;
 }
 
+.login_signup_links {
+  margin-top: 22px;
+  text-align: center;
+}
+
+.login_signup_links p {
+  margin: 8px 0 0;
+}
+
+.login_signup_links a {
+  color: #222222;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.register_role {
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+}
+
+.register_role legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.register_role label {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 18px;
+  margin-bottom: 0;
+}
+
+.register_role input {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+
 @media (max-width: 767px) {
   .login_card {
     padding: 28px 20px;

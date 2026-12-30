@@ -8,8 +8,17 @@ import { reservationsEndpoint } from '../../utils/roles';
 import '../Dashboard/Dashboard.css';
 import './Reservations.css';
 
+const ACTIVE_STATUSES = ['pending', 'confirmed'];
+
 function formatDay(value) {
-  return value ? new Date(value).toLocaleDateString() : '';
+  return value
+    ? new Intl.DateTimeFormat('en-ZA', {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }).format(new Date(value))
+    : '';
 }
 
 function CancelDialog({ reservation, deleting, onKeep, onConfirm }) {
@@ -64,25 +73,64 @@ function Reservations() {
   const isGuest = user?.role === 'user';
 
   const [reservations, setReservations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) return undefined;
+    let active = true;
 
     const loadReservations = async () => {
+      setLoading(true);
+      setError('');
+      setMessage('');
+
       try {
-        const response = await api.get(reservationsEndpoint(user.role));
-        setReservations(response.data.reservations || []);
+        const response = await api.get(reservationsEndpoint(user.role), {
+          params: { page: 1 }
+        });
+        if (active) {
+          setReservations(response.data.reservations || []);
+          setPage(response.data.page || 1);
+          setPages(response.data.pages || 1);
+        }
       } catch (err) {
-        setError(getApiError(err, 'Could not load reservations.'));
+        if (active) setError(getApiError(err, 'Could not load reservations.'));
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
     loadReservations();
+    return () => {
+      active = false;
+    };
   }, [user]);
+
+  const loadMore = async () => {
+    if (loadingMore || page >= pages) return;
+    setLoadingMore(true);
+    setError('');
+
+    try {
+      const response = await api.get(reservationsEndpoint(user.role), {
+        params: { page: page + 1 }
+      });
+      setReservations((current) => [...current, ...(response.data.reservations || [])]);
+      setPage(response.data.page || page + 1);
+      setPages(response.data.pages || pages);
+    } catch (err) {
+      setError(getApiError(err, 'Could not load more reservations.'));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (!pendingDelete) return undefined;
@@ -97,7 +145,7 @@ function Reservations() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pendingDelete, deleting]);
 
-  const deleteReservation = async () => {
+  const cancelReservation = async () => {
     if (!pendingDelete) return;
 
     setDeleting(true);
@@ -105,9 +153,11 @@ function Reservations() {
     setMessage('');
 
     try {
-      await api.delete(`/reservations/${pendingDelete._id}`);
+      const response = await api.put(`/reservations/${pendingDelete._id}`, {
+        status: 'cancelled'
+      });
       setReservations((current) =>
-        current.filter((item) => item._id !== pendingDelete._id)
+        current.map((item) => (item._id === pendingDelete._id ? response.data.reservation : item))
       );
       setMessage('Reservation cancelled.');
       setPendingDelete(null);
@@ -131,7 +181,9 @@ function Reservations() {
         {error && <div className="feedback feedback_error">{error}</div>}
         {message && <div className="feedback feedback_success">{message}</div>}
 
-        {!reservations.length && !error && (
+        {loading && <p>Loading reservations...</p>}
+
+        {!loading && !reservations.length && !error && (
           <p>
             {isStaff
               ? 'There are no reservations yet.'
@@ -151,6 +203,7 @@ function Reservations() {
                   <th>Check out</th>
                   <th>Guests</th>
                   <th>Total</th>
+                  <th>Status</th>
                   {isGuest && <th></th>}
                 </tr>
               </thead>
@@ -169,22 +222,34 @@ function Reservations() {
                     <td>{formatDay(reservation.checkIn)}</td>
                     <td>{formatDay(reservation.checkOut)}</td>
                     <td>{reservation.guests}</td>
-                    <td>R{reservation.totalPrice}</td>
+                    <td>R{Number(reservation.totalPrice).toFixed(2)}</td>
+                    <td>{reservation.status}</td>
                     {isGuest && (
                       <td>
-                        <button
-                          className="reservations_delete"
-                          type="button"
-                          onClick={() => setPendingDelete(reservation)}
-                        >
-                          Cancel reservation
-                        </button>
+                        {ACTIVE_STATUSES.includes(reservation.status) && (
+                          <button
+                            className="reservations_delete"
+                            type="button"
+                            onClick={() => setPendingDelete(reservation)}
+                          >
+                            Cancel reservation
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>
                 ))}
               </tbody>
             </table>
+            {page < pages && (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={loadMore}
+              >
+                {loadingMore ? 'Loading...' : 'Load more'}
+              </button>
+            )}
           </div>
         )}
 
@@ -193,7 +258,7 @@ function Reservations() {
             reservation={pendingDelete}
             deleting={deleting}
             onKeep={() => setPendingDelete(null)}
-            onConfirm={deleteReservation}
+            onConfirm={cancelReservation}
           />
         )}
       </main>

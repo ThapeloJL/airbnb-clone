@@ -1,6 +1,12 @@
 import { resolveListingImage } from '../../data/listingImages';
 
-function DashboardListingRow({ listing, showHost = false, onUpdate, onDelete }) {
+function DashboardListingRow({
+  listing,
+  showHost = false,
+  deleting = false,
+  onUpdate,
+  onDelete
+}) {
   const image = resolveListingImage(
     listing.images?.[0],
     listing.location
@@ -22,11 +28,11 @@ function DashboardListingRow({ listing, showHost = false, onUpdate, onDelete }) 
       </div>
 
       <div className="dashboard_actions">
-        <button type="button" onClick={() => onUpdate(listing._id)}>
+        <button type="button" disabled={deleting} onClick={() => onUpdate(listing._id)}>
           Update
         </button>
-        <button type="button" onClick={() => onDelete(listing._id)}>
-          Delete
+        <button type="button" disabled={deleting} onClick={() => onDelete(listing._id)}>
+          {deleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </article>

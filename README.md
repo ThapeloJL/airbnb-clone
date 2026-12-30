@@ -8,12 +8,7 @@ A full-stack accommodation marketplace with a customer frontend, host/admin dash
 - Admin and host management pages are included in `frontend/`
 - `backend/`: Express API, Mongoose models, authentication, reservations, and uploads
 
-## Architecture
 
-```text
-Customer Frontend / Host & Admin Dashboard ─ Axios ─ Express API ─ MongoDB
-                                                     └─ Local uploads
-```
 
 ## Prerequisites
 
@@ -35,15 +30,32 @@ Copy `backend/.env.example` to `backend/.env` and set:
 - `PORT`: API port; defaults to `5000`
 - `MONGODB_URI`: MongoDB connection URI
 - `JWT_SECRET`: long random secret
+- `JWT_REFRESH_SECRET`: separate long random secret for HttpOnly refresh cookies
 - `CORS_ORIGIN`: comma-separated frontend origins
+- `TRUST_PROXY`: number of trusted reverse proxies (only set when behind a proxy)
+- `IMAGE_CDN_ORIGIN`: optional HTTPS origin allowed in listing image URLs
+- `ALLOW_HOST_SELF_REGISTRATION`: `false` to require admin approval for hosts
 
-For the two Vite apps, optionally create `.env` files containing:
+Create the first admin account with:
+
+```powershell
+npm run create:admin --prefix backend -- "Admin Name" "admin@example.com" "StrongPass123"
+```
+
+For the frontend, optionally create `frontend/.env` containing:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-The frontend and admin defaults already target `http://localhost:5000/api`.
+The frontend defaults target `http://localhost:5000/api` in development and `/api` in production.
+
+### Production notes
+
+- Set `NODE_ENV=production`, a production `MONGODB_URI`, a production `CORS_ORIGIN` (no localhost), and `VITE_API_URL` to the deployed API. Inject secrets via your host's secret manager; do not deploy `backend/.env`.
+- Proxy `/api` and `/uploads` to the backend from your frontend host; `frontend/vercel.json` and `frontend/public/_redirects` are configured to leave those paths alone.
+- Serve `frontend/dist` from the backend (set `NODE_ENV=production`) or from a separate host with CORS configured.
+- Run `npm run cleanup:uploads --prefix backend` periodically (e.g. via cron) to remove unreferenced upload files older than 7 days.
 
 ## Run
 

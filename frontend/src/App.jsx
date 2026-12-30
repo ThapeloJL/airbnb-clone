@@ -3,6 +3,7 @@ import Home from './pages/Home/Home';
 import Location from './pages/Location/Location';
 import LocationDetails from './pages/LocationDetails/LocationDetails';
 import Login from './pages/Login/Login';
+import Register from './pages/Register/Register';
 import Reservations from './pages/Reservations/Reservations';
 import Dashboard, {
   CreateListing,
@@ -19,6 +20,7 @@ function App() {
         <Route path="/locations" element={<Location />} />
         <Route path="/location/:id" element={<LocationDetails />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route
           path="/reservations"
           element={
@@ -54,7 +56,7 @@ function App() {
         <Route
           path="/admin/view-listings"
           element={
-            <ProtectedRoute roles={['admin']}>
+            <ProtectedRoute roles={['host', 'admin']}>
               <ViewListings />
             </ProtectedRoute>
           }

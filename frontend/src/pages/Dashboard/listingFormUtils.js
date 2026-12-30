@@ -25,16 +25,16 @@ const NUMBER_FIELDS = [
 ];
 
 export const STAY_FIELDS = [
-  { field: 'bedrooms', label: 'Bedrooms', min: 0 },
-  { field: 'bathrooms', label: 'Bathrooms', min: 0 },
-  { field: 'guests', label: 'Guests', min: 1 },
-  { field: 'price', label: 'Price per night', min: 0 }
+  { field: 'bedrooms', label: 'Bedrooms', min: 0, max: 50 },
+  { field: 'bathrooms', label: 'Bathrooms', min: 0, max: 50 },
+  { field: 'guests', label: 'Guests', min: 1, max: 1000 },
+  { field: 'price', label: 'Price per night', min: 1, max: 1000000 }
 ];
 
 export const FEE_FIELDS = [
   { field: 'discount', label: 'Discount %', min: 0, max: 100 },
-  { field: 'cleaningFee', label: 'Cleaning fee', min: 0 },
-  { field: 'serviceFee', label: 'Service fee', min: 0 }
+  { field: 'cleaningFee', label: 'Cleaning fee', min: 0, max: 1000000 },
+  { field: 'serviceFee', label: 'Service fee', min: 0, max: 1000000 }
 ];
 
 export function listingToForm(listing) {
@@ -65,8 +65,14 @@ export function validateListing(form) {
   if (!form.title.trim()) errors.title = 'Title is required';
   if (!form.location.trim()) errors.location = 'Location is required';
   if (!form.description.trim()) errors.description = 'Description is required';
-  if (Number(form.guests) < 1) errors.guests = 'Guests must be at least 1';
-  if (Number(form.price) < 0) errors.price = 'Price cannot be negative';
+  if (!Number.isInteger(Number(form.guests)) || Number(form.guests) < 1 || Number(form.guests) > 1000) {
+    errors.guests = 'Guests must be between 1 and 1000';
+  }
+  if (Number(form.price) <= 0 || Number(form.price) > 1000000) {
+    errors.price = 'Price must be between 1 and 1,000,000';
+  }
+  if (Number(form.cleaningFee) > 1000000) errors.cleaningFee = 'Cleaning fee is too high';
+  if (Number(form.serviceFee) > 1000000) errors.serviceFee = 'Service fee is too high';
   if (!form.images.filter(Boolean).length) errors.images = 'Add at least one image';
 
   return errors;

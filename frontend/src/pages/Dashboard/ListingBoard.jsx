@@ -12,9 +12,18 @@ function ListingBoard({
   emptyText
 }) {
   const navigate = useNavigate();
-  const { listings, error, message, deleteListing } = useManageListings(
-    endpoint
-  );
+  const {
+    listings,
+    loading,
+    loadingMore,
+    deletingId,
+    page,
+    pages,
+    loadMore,
+    error,
+    message,
+    deleteListing
+  } = useManageListings(endpoint);
 
   return (
     <PageLayout>
@@ -26,17 +35,25 @@ function ListingBoard({
 
         {error && <div className="feedback feedback_error">{error}</div>}
         {message && <div className="feedback feedback_success">{message}</div>}
-        {!listings.length && !error && <p>{emptyText}</p>}
+        {loading && <p>Loading listings...</p>}
+        {!loading && !listings.length && !error && <p>{emptyText}</p>}
 
         {listings.map((listing) => (
           <DashboardListingRow
             key={listing._id}
             listing={listing}
             showHost={showHost}
+            deleting={deletingId === listing._id}
             onUpdate={(id) => navigate(`/dashboard/${id}/edit`)}
             onDelete={deleteListing}
           />
         ))}
+
+        {page < pages && (
+          <button type="button" disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        )}
       </main>
     </PageLayout>
   );

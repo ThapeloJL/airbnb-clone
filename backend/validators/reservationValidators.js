@@ -1,5 +1,5 @@
 // Validation rules for reservation create and update requests.
-const { body } = require('express-validator');
+const { body, query } = require('express-validator');
 
 const RESERVATION_STATUSES = [
   'pending',
@@ -10,13 +10,8 @@ const RESERVATION_STATUSES = [
 
 const calendarDate = (value) => value.slice(0, 10);
 
-// Use the server's local calendar date rather than comparing timezone offsets.
-const todayCalendarDate = () => {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${today.getFullYear()}-${month}-${day}`;
-};
+// Use UTC calendar dates consistently with stored UTC-midnight reservation dates.
+const todayCalendarDate = () => new Date().toISOString().slice(0, 10);
 
 const nightsBetweenCalendarDates = (checkIn, checkOut) => {
   const start = calendarDate(checkIn).split('-').map(Number);
@@ -106,7 +101,19 @@ const updateReservationValidators = [
     .withMessage('Invalid reservation status')
 ];
 
+const reservationListQueryValidators = [
+  query('page')
+    .optional()
+    .isInt({ min: 1, max: 10000 })
+    .withMessage('Page must be between 1 and 10000'),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 50 })
+    .withMessage('Limit must be between 1 and 50')
+];
+
 module.exports = {
   createReservationValidators,
-  updateReservationValidators
+  updateReservationValidators,
+  reservationListQueryValidators
 };
