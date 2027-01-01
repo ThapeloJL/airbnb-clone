@@ -60,7 +60,6 @@ router.post(
 // POST /api/users/login
 router.post(
   "/login",
-  credentialLimiter,
   requireBody,
   loginValidators,
   handleValidation,

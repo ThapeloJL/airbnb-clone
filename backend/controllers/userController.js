@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { validationResult } = require('express-validator');
+const validator = require('validator');
 
 const User = require('../models/user');
 const { createToken, ISSUER } = require('../utils/createToken');
@@ -94,9 +95,17 @@ const loginUser = async (req, res, next) => {
   
       const { name, username, password } = req.body;
       const identifier = (name || username || '').trim();
-      const user = await User.findOne({ name: identifier })
-        .collation({ locale: 'en', strength: 2 })
-        .select('+password');
+      const findUser = (query) =>
+        User.findOne(query)
+          .collation({ locale: 'en', strength: 2 })
+          .select('+password');
+
+      let user = null;
+      if (identifier.includes('@')) {
+        const email = validator.normalizeEmail(identifier);
+        if (email) user = await findUser({ email });
+      }
+      if (!user) user = await findUser({ name: identifier });
   
       if (!user) {
         return res.status(401).json({

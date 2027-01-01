@@ -1,7 +1,7 @@
 // Shared rate limits. Adjust TRUST_PROXY in production when behind a reverse proxy.
 const { rateLimit } = require('express-rate-limit');
 
-const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const FIFTEEN_MINUTES = 60 * 60 * 1000;
 
 const makeLimiter = (limit, message) => rateLimit({
   windowMs: FIFTEEN_MINUTES,

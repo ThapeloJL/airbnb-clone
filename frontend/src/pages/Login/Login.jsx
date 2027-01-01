@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
+
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContextState';
 import { getApiError } from '../../utils/apiError';
 import { homeAfterLogin } from '../../utils/roles';
+import airbnbLogo from '../../assets/airbnblogo2.svg';
 import './Login.css';
 
 function Login() {
@@ -69,23 +71,23 @@ function Login() {
             onClick={() => navigate('/')}
             aria-label="Airbnb home"
           >
-            <img src="/images/logo.svg" alt="" />
+            <img src={airbnbLogo} alt="" />
           </button>
           <h1>Log in</h1>
         </div>
-        <p>Use your username and password to continue.</p>
+        <p>Use your username or email and password to continue.</p>
 
         {apiError && <div className="feedback feedback_error">{apiError}</div>}
 
         <label>
-          Username
+          Username or email
           <input
             type="text"
             name="username"
             autoComplete="username"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
-            placeholder="Enter your username"
+            placeholder="Enter your username or email"
           />
           {errors.username && <span>{errors.username}</span>}
         </label>

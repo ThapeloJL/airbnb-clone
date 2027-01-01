@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../context/AuthContextState';
 import { LOCATIONS } from '../../data/constants';
 import { listingsPathFor } from '../../utils/roles';
+import airbnbLogo from '../../assets/airbnblogo2.svg';
 import './Header.css';
 
 function Header({ variant = 'dark' }) {
@@ -91,8 +92,7 @@ function Header({ variant = 'dark' }) {
 
       <div className="header_top">
         <div className="header_logo" onClick={() => goTo('/')}>
-          <img src="/images/logo.svg" alt="Airbnb" />
-          <span>airbnb</span>
+          <img src={airbnbLogo} alt="Airbnb" />
         </div>
 
         {!hideSearchAndLinks && (

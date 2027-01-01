@@ -5,6 +5,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContextState';
 import { getApiError } from '../../utils/apiError';
 import { homeAfterLogin } from '../../utils/roles';
+import airbnbLogo from '../../assets/airbnblogo2.svg';
 import '../Login/Login.css';
 
 function Register() {
@@ -39,8 +40,8 @@ function Register() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
       nextErrors.email = 'Enter a valid email address';
     }
-    if (form.password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters';
+    if (!/^(?=.*[A-Za-z])(?=.*[0-9]).{8,128}$/.test(form.password)) {
+      nextErrors.password = 'Use 8–128 characters with a letter and a number';
     }
     if (form.password !== form.confirmPassword) {
       nextErrors.confirmPassword = 'Passwords do not match';
@@ -92,7 +93,7 @@ function Register() {
             onClick={() => navigate('/')}
             aria-label="Airbnb home"
           >
-            <img src="/images/logo.svg" alt="" />
+            <img src={airbnbLogo} alt="" />
           </button>
           <h1>Sign up</h1>
         </div>
