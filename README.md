@@ -36,10 +36,23 @@ Copy `backend/.env.example` to `backend/.env` and set:
 - `IMAGE_CDN_ORIGIN`: optional HTTPS origin allowed in listing image URLs
 - `ALLOW_HOST_SELF_REGISTRATION`: `false` to require admin approval for hosts
 
+Create Login Details for host:
+
+name : Jane
+email : jane@example.com
+password : Password123
+
+Create Login Details for User : 
+name : John
+email : john@example.com
+password : Password123!
+
+
 Create the first admin account with:
 
+
 ```powershell
-npm run create:admin --prefix backend -- "Admin Name" "admin@example.com" "StrongPass123"
+npm run create:admin --prefix backend -- "Admin" "admin@example.com" "StrongPass123"
 ```
 
 For the frontend, optionally create `frontend/.env` containing:
